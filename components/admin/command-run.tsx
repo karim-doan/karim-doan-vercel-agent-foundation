@@ -1,6 +1,6 @@
 import { Terminal } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
-import type { BashResult } from "@/lib/admin-tools";
+import type { BashResult } from "@/lib/admin-workspace-tools";
 
 function CommandBlock({ label, text }: { label: string; text: string }) {
   return (

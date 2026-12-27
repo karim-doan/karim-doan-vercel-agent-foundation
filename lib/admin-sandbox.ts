@@ -6,8 +6,8 @@ const COMMAND_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_CHARS = 4_000;
 const MAX_MEMORY_CHARS = 8_000;
 
-export const SANDBOX_DIR = "/vercel/sandbox";
-export const MEMORY_PATH = `${SANDBOX_DIR}/memory.md`;
+const SANDBOX_DIR = "/vercel/sandbox";
+const MEMORY_PATH = `${SANDBOX_DIR}/memory.md`;
 const DATA_DIR = `${SANDBOX_DIR}/data`;
 
 export interface CommandOutput {

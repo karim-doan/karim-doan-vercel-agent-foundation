@@ -1,6 +1,6 @@
 import { Database } from "lucide-react";
 import { ToolError } from "@/components/chat/tool-states";
-import type { BackOfficeResult } from "@/lib/admin-tools";
+import type { BackOfficeResult } from "@/lib/admin-dataset";
 
 function describeRange(meta: Record<string, unknown>): string | null {
   const { from, to } = meta;
