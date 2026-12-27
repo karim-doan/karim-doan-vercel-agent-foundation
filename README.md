@@ -2,17 +2,28 @@
 
 A Next.js e-commerce app used as the hands-on project for the [Vercel Agent Foundations Certification](https://ship-sf-agent-foundations-docs.vercel.app/docs). The storefront brand is **Ship It Shop**; the backend it talks to is the Vercel Swag Store API.
 
-The repo has two layers:
+The repo contains the storefront from the starter plus two agents:
 
-1. **A working storefront** — products, search, product pages, cart, promotions, and categories, backed by the live Vercel Swag Store API. There is no local product or cart database; reads happen in Server Components and mutations go through Server Actions, so the deployment-protection secret never reaches the client.
-2. **A workshop scaffold** — the agent and workflow pieces (`lib/agent.ts`, `lib/tools.ts`, `lib/workflows/*`, the `/api/chat*` and `/api/admin/chat` routes) are intentionally left as stubs that return `501`. You implement them as you work through the certification chapters.
+| Agent | Surface | What it does | Tools |
+| --- | --- | --- | --- |
+| Shopping | Storefront chat (robot icon in the header) | Finds products, shows details, files returns | `searchProducts`, `getAllCategories`, `getProductDetails`, `returnOrder` |
+| Store admin | `/admin` (behind the admin login) | Investigates support, returns, inventory and sales | `getSupportTickets`, `getReturnsHistory`, `getInventoryStock`, `getSalesAnalytics`, catalog tools, `bash`, `saveMemory` |
+
+## Architecture
+
+- **Separate agents.** Each has its own route, workflow (`lib/workflows/`), instructions and tool set. They share only the read-only catalog tools. `/api/admin/*` checks the admin cookie in every handler.
+- **Durable runs.** Both chats run a `WorkflowAgent` inside a Vercel Workflow, and every tool is a step, so transient API failures retry and a dropped stream can be replayed. The shopping chat also resumes after a page refresh. `instrumentation.ts` makes the local engine pick up unfinished runs after a server restart, and only the last 60 messages of a chat are sent to the model.
+- **Returns.** `returnOrder` starts a separate background workflow: notify, pre-authorize, file and await the decision are separate steps, so a retry does not repeat completed ones. Runs are deduplicated per order. The store API has no idempotency key, so a lost response from the filing call could still file twice.
+- **Sandbox.** Admin commands run in one persistent Vercel Sandbox with no network access. Back-office tools save their full results there as JSON, so the model computes from the data instead of retyping numbers.
+- **Memory.** A `memory.md` file in the same sandbox. The workflow reads it before the agent runs; `saveMemory` appends to it.
+- **Limits.** The admin chat keeps its conversation until the page is reloaded. The admin login is the starter's demo-grade gate, and all admin users share one memory file and sandbox, as do local and deployed environments of one project.
 
 ## Tech stack
 
 - **Next.js 16** (App Router) with **React 19**
 - **TypeScript** (`strict`), `@/*` path alias → project root
 - **Tailwind CSS v4** + **shadcn/ui** (new-york style); `lucide-react` icons
-- **AI SDK 7** (`ai`, `@ai-sdk/react`, `@ai-sdk/workflow`), **Vercel Workflows** (`workflow`), and **Vercel Sandbox** (`@vercel/sandbox`) pre-installed for the workshop chapters
+- **AI SDK 7** (`ai`, `@ai-sdk/react`, `@ai-sdk/workflow`), **Vercel Workflows** (`workflow`), and **Vercel Sandbox** (`@vercel/sandbox`) for the agents
 - **pnpm >= 11** (see `package.json` and `pnpm-lock.yaml`)
 
 ## Getting started
@@ -27,7 +38,14 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The storefront only needs `BYPASS_SECRET` to run. Once you start the agent chapters, link the project with `vercel link && vercel env pull` (recommended, uses Vercel OIDC) or set `AI_GATEWAY_API_KEY` in `.env.local`.
+The storefront only needs `BYPASS_SECRET` to run. The agents also need a Vercel project: link the project with `vercel link && vercel env pull` (uses Vercel OIDC for AI Gateway and Sandbox; the local token expires after 12 hours). `AI_GATEWAY_API_KEY` can replace OIDC for model calls only. AI Gateway requires a credit card on the Vercel team, even for free credit.
+
+Both agents use `deepseek/deepseek-v4.1-flash-1214` (`lib/models.ts`), which works on the Gateway free tier. That tier excludes some models, including Claude, and limits others to a few requests per minute, which is too low for a tool-using chat.
+
+## Trying the agents
+
+- Shopping: "Show me hoodies", then "I'd like to return order 11111". Orders `11111`-`33333` are returnable; `44444` and `55555` are refused.
+- Admin: sign in at `/admin` with the password from the assignment brief, then ask "Which products have the highest return rates?" or "Which top sellers are low on stock?". To check memory, state a preference, start a new chat and ask what it remembers.
 
 ## Environment variables
 
@@ -35,6 +53,7 @@ The storefront only needs `BYPASS_SECRET` to run. Once you start the agent chapt
 | --- | --- | --- |
 | `BYPASS_SECRET` | Yes | Vercel deployment-protection bypass secret. Sent as the `x-vercel-protection-bypass` header (and query param) on every Swag Store API call. Server-only — never give it a `NEXT_PUBLIC_` prefix. |
 | `API_BASE_URL` | No | Override the backend API base URL. Defaults to `https://vercel-agentic-swag-store-api.vercel.app/api`. |
+| `VERCEL_OIDC_TOKEN` | For agents | Authenticates AI Gateway and Sandbox. Added by `vercel env pull`; set automatically on Vercel. |
 | `AI_GATEWAY_API_KEY` | Optional (local) | Vercel AI Gateway API key. Not needed when linked to a Vercel project via `vercel link` / OIDC. |
 | `NEXT_PUBLIC_SITE_URL` | No | Public site URL used for metadata. Defaults to `http://localhost:3000`. |
 
@@ -60,9 +79,8 @@ app/
     products/[param]/      # /products/:idOrSlug — SSG product detail
   admin/                   # /admin dashboard + /admin/login (demo auth)
   api/
-    chat/route.ts          # customer chat — workshop stub (501)
-    chat/[id]/stream/      # durable-agent stream resume — workshop stub (501)
-    admin/chat/route.ts    # admin agent chat — workshop stub (501)
+    chat/                  # shopping chat + stream resume
+    admin/chat/            # admin chat + stream resume (auth required)
   layout.tsx               # synchronous root layout (keeps routes statically renderable)
 lib/
   api.ts                   # typed fetch wrapper for the Swag Store API (server-only)
@@ -72,11 +90,15 @@ lib/
   cart-actions.ts          # 'use server' cart mutations (revalidateTag('cart'))
   admin-auth.ts            # demo admin auth constants
   admin-actions.ts         # 'use server' admin login/logout
-  agent.ts, tools.ts       # workshop stubs — your agent + its tools
-  workflows/               # workshop stubs — chat / admin-chat / return flows
+  agent.ts, tools.ts       # shopping instructions and tools
+  admin-agent.ts, admin-tools.ts, admin-sandbox.ts   # admin agent, its tools, sandbox + memory
+  chat-*.ts                # request validation and streaming shared by both chats
+  models.ts                # AI Gateway model ids
+  workflows/               # chat, admin chat and return flows
 components/
   cart-*.tsx               # cart provider, button, and sheet (client)
-  agent-chat.tsx, admin-agent-chat.tsx, ai-elements/   # chat UI (workshop)
+  agent-chat.tsx, admin-agent-chat.tsx, ai-elements/   # chat UI
+  shopping/, admin/, chat/ # tool result components
   header, footer, product-*, promo-banner, category-showcase, ...
 ```
 
@@ -92,7 +114,7 @@ Render modes: `/` is **static** (`force-static`, `revalidate = 60`), `/products/
 
 ### Admin
 
-`/admin` is gated behind `/admin/login` with a simple demo cookie set by `lib/admin-actions.ts`. The dashboard hosts the admin agent chat UI, which posts to `/api/admin/chat`. That route — like the customer `/api/chat` routes — is a workshop stub until you complete the corresponding chapter.
+`/admin` is gated behind `/admin/login` with a simple demo cookie set by `lib/admin-actions.ts`. The dashboard hosts the admin agent chat UI, which posts to `/api/admin/chat`. The route rejects requests without the admin cookie.
 
 ## Deployment
 
