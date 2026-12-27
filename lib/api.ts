@@ -29,7 +29,7 @@ const API_BASE_URL =
   "https://vercel-agentic-swag-store-api.vercel.app/api";
 const PROTECTION_BYPASS = process.env.BYPASS_SECRET ?? "";
 
-const DEFAULT_REVALIDATE = 300; // 5 minutes for read endpoints
+const DEFAULT_REVALIDATE = 300;
 
 interface RequestOptions {
   method?: string;
@@ -54,7 +54,7 @@ interface CreateReturnInput {
   orderId: string;
   items: { productId: string; quantity: number }[];
   reason: string;
-  callback?: string; // used in phase 3
+  callback?: string;
 }
 
 type ApiResult<T, M = { pagination?: PaginationMeta }> =
@@ -389,7 +389,7 @@ export async function getReturn(id: string): Promise<Return> {
 }
 
 export async function notifyReturnInProcess(orderId: string): Promise<void> {
-  // In production this would hit your email provider.
+  // Stand-in for an email provider: nothing is actually sent.
   console.log(
     `[returnOrder] 📧 told customer their return for order ${orderId} is being processed`,
   );
@@ -405,13 +405,7 @@ export async function preauthorizeRefund(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Back Office (admin)
-//
-// All back-office reads use `cache: "no-store"` — they power the admin agent,
-// not the public storefront, so freshness matters more than throughput. None
-// of these are linked from publicly cached pages.
-// ---------------------------------------------------------------------------
+// Back-office reads are never cached: the admin agent needs current data.
 
 export interface GetBackOfficeReturnsParams {
   /** ISO 8601 datetime or YYYY-MM-DD. Defaults to 30 days before `to`. */

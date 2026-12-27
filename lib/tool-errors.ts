@@ -15,7 +15,7 @@ export function isTransientApiError(error: unknown): boolean {
 
 /**
  * Tool steps rethrow transient failures so the workflow retries them, and
- * turn everything else into a result the model can explain to the shopper.
+ * turn everything else into a result the model can explain to the user.
  */
 export function toToolFailure(error: unknown, notFound?: string): ToolFailure {
   if (error instanceof ApiRequestError) {

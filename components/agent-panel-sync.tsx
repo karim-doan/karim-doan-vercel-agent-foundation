@@ -60,7 +60,6 @@ export function AgentPanelSync() {
     }
   }, [])
 
-  // Keep the panel in sync with the URL on back/forward navigation.
   useEffect(() => {
     const sync = () => {
       const present = paramPresent()

@@ -37,7 +37,6 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
     }
   }, [product.id])
 
-  // Clamp the selected quantity if reported stock drops below it.
   useEffect(() => {
     if (stock && stock.stock > 0 && quantity > stock.stock) {
       setQuantity(stock.stock)

@@ -2,7 +2,7 @@ import { cookies } from "next/headers"
 import { cartCreate } from "./api"
 
 const CART_TOKEN_COOKIE = "cart_token"
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
 export async function getCartToken(): Promise<string | undefined> {
   const store = await cookies()

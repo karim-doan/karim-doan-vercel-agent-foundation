@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ADMIN_COOKIE_NAME, ADMIN_PASSWORD } from "./admin-auth";
 
-const COOKIE_MAX_AGE = 60 * 60 * 24; // 1 day
+const COOKIE_MAX_AGE = 60 * 60 * 24;
 
 export async function loginAction(formData: FormData): Promise<void> {
   const password = formData.get("password");

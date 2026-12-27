@@ -6,7 +6,6 @@ export function CategoryShowcase() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-16">
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Clothing Category - Dark, bold design */}
         <Link
           href="/search?category=hoodies"
           className="group relative flex min-h-[320px] flex-col justify-end overflow-hidden rounded-2xl bg-foreground p-8"
@@ -38,7 +37,6 @@ export function CategoryShowcase() {
           </div>
         </Link>
 
-        {/* Drinkware Category - Light, minimal design */}
         <Link
           href="/search?category=mugs"
           className="group relative flex min-h-[320px] flex-col justify-end overflow-hidden rounded-2xl border border-border bg-muted p-8"

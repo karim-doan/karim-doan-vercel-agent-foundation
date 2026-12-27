@@ -41,6 +41,8 @@ export async function resumeChatStreamResponse(
     return new Response(null, { status: 204 });
   }
 
+  // Read from the start so the transform can rebuild message state before
+  // skipping the chunks the client already has.
   const stream = run
     .getReadable<ModelCallStreamPart>({ startIndex: 0 })
     .pipeThrough(createModelCallToUIChunkTransform({ uiStartIndex: startIndex }));

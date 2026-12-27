@@ -54,7 +54,6 @@ export function SearchForm({
     setCategory(initialCategory)
   }, [initialCategory])
 
-  // Auto-search after >= 3 chars (or when cleared), debounced.
   useEffect(() => {
     if (query === initialQuery) return
     if (query.length > 0 && query.length < AUTO_TRIGGER_MIN) return

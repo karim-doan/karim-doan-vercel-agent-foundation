@@ -185,6 +185,8 @@ async function returnOrderStep(input: {
     orderTotalFormatted: formatPrice(order.total, order.currency),
   };
 
+  // The hook token blocks a second return only while the first is still
+  // running; the store API itself accepts duplicates.
   try {
     const run = await start(
       returnFlow,
