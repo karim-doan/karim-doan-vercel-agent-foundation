@@ -27,14 +27,26 @@ Legend: `[x]` done · `[ ]` todo · **(R)** explicit requirement from the brief.
 - Model: both agents use `deepseek/deepseek-v4.1-flash-1214` on the Gateway free tier (Claude models need purchased credit).
 - Verified live: shopping tools, follow-ups, off-topic refusal, eligible and refused returns, resume after refresh and after a cut connection; both admin analyses, memory save and recall in a new chat, read-only refusal.
 - Verified earlier: `tsc` and `pnpm build`, admin 401s, API and sandbox outage handling, keyboard focus, cart/search/login, no bypass secret in staged changes, history or client bundle.
+- Re-verified after the cleanup: `tsc`, `pnpm build`, both chats at desktop width with a live model, both chat inputs at 375px, admin 401, no bypass secret in tracked or new files.
 - Not verified: the deployed build and a real screen reader.
 - Data note: the demo returns data repeats order and product pairs (18 records, 8 orders), which affects return rates.
-- Changes are staged, **not committed or pushed**. `Assignment Store Agents.md` stays out of the repo because it embeds the bypass secret.
+- Agent work is committed on the local `store-agents` branch and **not pushed**. `Assignment Store Agents.md` stays out of the repo because it embeds the bypass secret.
+
+### Coverage of `Assignment Store Agents.md`
+| Brief section | State |
+| --- | --- |
+| Shared requirements | Met locally |
+| Shopping agent: chat, four tools, generative UI | Met locally |
+| Shopping durable workflows | Met locally; one edge case: a lost response on the file step could file a duplicate return (3d) |
+| Admin agent: chat, back-office tools and filters, durable workflow | Met locally |
+| Sandbox computation and persistent memory | Met locally |
+| Repository: source, setup, env var names, public | Public, but the agent code is **not pushed** |
+| Update your deployment | **Not done** |
 
 ---
 
 ## Phase 0 — Prerequisites and coursework
-- [x] Node, pnpm, git, gh installed; gh logged in as `karim-doan`
+- [x] Node, pnpm, git, gh installed; gh logged in (currently `karim-doan_huge`, which cannot push here; sign in as `karim-doan` first)
 - [x] Vercel CLI installed
 - [x] `vercel login`
 - [ ] Complete Academy: **Builders Guide to the AI SDK** (streaming chat, tool calling, AI Elements, generative UI)
@@ -58,7 +70,7 @@ Legend: `[x]` done · `[ ]` todo · **(R)** explicit requirement from the brief.
 - [x] `vercel env pull .env.local` (adds `VERCEL_OIDC_TOKEN`; it expires every 12h, so re-pull, or use `AI_GATEWAY_API_KEY`)
 - [x] Vercel GitHub app: the repo was added to the app's repository access, and `vercel git connect` succeeded. Pushes to `main` now deploy.
 - [x] `.env.example` documents every variable read by the code (names and descriptions only). Re-check it whenever a new variable is added, e.g. a sandbox name or model id.
-- [ ] Commit and push the shopping agent and Phase 2 work (staged, awaiting go-ahead)
+- [ ] Commit and push the shopping agent and Phase 2 work (committed locally on `store-agents`, awaiting go-ahead to push)
 - [x] **Unblock AI Gateway (user):** add a credit card at https://vercel.com/kim-doans-projects/~/ai-gateway?modal=add-credit-card — done; the free tier excludes Claude models.
 - [x] **Verify Vercel Sandbox:** created a sandbox, ran `echo ok` (exit 0), and stopped it
 - [x] Install the extra AI Elements (tool, terminal/code output) needed for tool results and sandbox output — not needed; custom components in `components/shopping/` and `components/admin/`
@@ -79,7 +91,7 @@ Todo:
 - [x] Fix `OrderStatus` in `lib/types.ts` to match the API (`paid | fulfilled | cancelled`)
 - [x] Shared tool error convention: return `{ ok: false, error }` for invalid input, missing record, empty result, and service failure. Never fabricate success. **(R)** — helper is `lib/tool-errors.ts`, used by both tool sets
 - [x] Validate every tool input with zod
-- [x] Secrets stay server-side; never return `BYPASS_SECRET`, the admin password, or env values in tool results or chat **(R)** — verified for the shopping code (no env reads outside `lib/api.ts`); re-check after the admin tools
+- [x] Secrets stay server-side; never return `BYPASS_SECRET`, the admin password, or env values in tool results or chat **(R)** — admin tools return no env values, customer emails are removed from tickets, and `saveMemory` refuses the bypass secret and admin password
 - [x] Do not copy the admin password into new code paths or prompts
 
 ## Verified API notes (from installed packages; full sheet is session scratch, so keep these)
@@ -98,8 +110,8 @@ Todo:
 ## Phase 3 — Shopping agent (storefront chat)
 
 ### 3a. Chat and tools
-- [x] Define the agent in `lib/agent.ts` (model, instructions, tools): products and returns only, redirect off-topic requests, use tools instead of guessing **(R)** — instructions in `lib/agent.ts`, `WorkflowAgent` in `lib/workflows/chat-flow.ts`, models in `lib/models.ts` (see `lib/models.ts`)
-- [x] Implement `app/api/chat/route.ts` (stub currently returns 501) — validates with `validateUIMessages`, max 60 messages, returns `x-workflow-run-id`
+- [x] Define the agent in `lib/agent.ts` (model, instructions, tools): products and returns only, redirect off-topic requests, use tools instead of guessing **(R)** — instructions in `lib/agent.ts`, `WorkflowAgent` in `lib/workflows/chat-flow.ts`, models in `lib/models.ts`
+- [x] Implement `app/api/chat/route.ts` (stub currently returns 501) — validates with `validateUIMessages`, sends only the last 60 messages to the model, returns `x-workflow-run-id`
 - [x] Wire `components/agent-chat.tsx` to `useChat`: streaming, follow-ups, progress states **(R)** — tested live
 - [x] `searchProducts`: text plus category, and browse the full catalog when no filters are given **(R)** — tested against the live API
 - [x] `getAllCategories`: live from the API, not a fixed list. Note that `CATEGORY_SLUGS` in `lib/types.ts` is a hardcoded tuple, so do not reuse it for the tool. **(R)** — tested; live from the API
@@ -128,7 +140,7 @@ Todo:
 - [x] Test with a live model: refresh mid-response, drop the connection, full chat round trip, the four generative UI components in the browser, mobile layout
 
 ### 3d. Known limits and notes
-- The store API has no idempotency key. If `createReturn` succeeds but its response is lost, the step retry could file a second return. Completed earlier steps are never repeated, and `start()` is deduplicated per order with the hook token `return:<orderId>`.
+- The store API has no idempotency key. If `createReturn` succeeds but its response is lost, the step retry could file a second return. Completed earlier steps are never repeated, and the hook token `return:<orderId>` blocks a second return for the order only while the first is still running.
 - Returns are polled with `getReturn` and `RetryableError` (15s, up to 12 tries) rather than a `createWebhook()` callback, because the store API cannot reach a localhost URL.
 - When a model call fails (e.g. the Gateway billing block) the stream still ends with `finish`; the UI detects the empty reply and offers a retry.
 - Order lookup is by ID only (demo API). The tool never returns the customer's email.

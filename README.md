@@ -91,7 +91,10 @@ lib/
   admin-auth.ts            # demo admin auth constants
   admin-actions.ts         # 'use server' admin login/logout
   agent.ts, tools.ts       # shopping instructions and tools
-  admin-agent.ts, admin-tools.ts, admin-sandbox.ts   # admin agent, its tools, sandbox + memory
+  admin-agent.ts, admin-sandbox.ts                   # admin agent instructions, sandbox + memory
+  admin-tools.ts                                     # admin tool set: catalog, data and workspace tools
+  admin-data-tools.ts, admin-dataset.ts              # read-only back-office tools and their data files
+  admin-workspace-tools.ts                           # sandbox bash and saved memory
   chat-*.ts                # request validation and streaming shared by both chats
   models.ts                # AI Gateway model ids
   workflows/               # chat, admin chat and return flows
