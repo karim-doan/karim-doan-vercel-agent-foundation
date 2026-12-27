@@ -164,6 +164,8 @@ function Sidebar({
   collapsible?: 'offcanvas' | 'icon' | 'none'
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  // The sheet has no Radix trigger, so it cannot restore focus by itself.
+  const returnFocusRef = React.useRef<HTMLElement | null>(null)
 
   if (collapsible === 'none') {
     return (
@@ -194,6 +196,13 @@ function Sidebar({
             } as React.CSSProperties
           }
           side={side}
+          onOpenAutoFocus={() => {
+            returnFocusRef.current = document.activeElement as HTMLElement
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            returnFocusRef.current?.focus()
+          }}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Sidebar</SheetTitle>
