@@ -30,7 +30,7 @@ Legend: `[x]` done · `[ ]` todo · **(R)** explicit requirement from the brief.
 - Re-verified after the cleanup: `tsc`, `pnpm build`, both chats at desktop width with a live model, both chat inputs at 375px, admin 401, no bypass secret in tracked or new files.
 - Not verified: the deployed build and a real screen reader.
 - Data note: the demo returns data repeats order and product pairs (18 records, 8 orders), which affects return rates.
-- Agent work is committed on the local `store-agents` branch and **not pushed**. `Assignment Store Agents.md` stays out of the repo because it embeds the bypass secret.
+- Agent work is pushed to `main`. `Assignment Store Agents.md` stays out of the repo because it embeds the bypass secret.
 
 ### Coverage of `Assignment Store Agents.md`
 | Brief section | State |
@@ -40,13 +40,13 @@ Legend: `[x]` done · `[ ]` todo · **(R)** explicit requirement from the brief.
 | Shopping durable workflows | Met locally; one edge case: a lost response on the file step could file a duplicate return (3d) |
 | Admin agent: chat, back-office tools and filters, durable workflow | Met locally |
 | Sandbox computation and persistent memory | Met locally |
-| Repository: source, setup, env var names, public | Public, but the agent code is **not pushed** |
-| Update your deployment | **Not done** |
+| Repository: source, setup, env var names, public | Met |
+| Update your deployment | Triggered by the push to `main`; **not verified** |
 
 ---
 
 ## Phase 0 — Prerequisites and coursework
-- [x] Node, pnpm, git, gh installed; gh logged in (currently `karim-doan_huge`, which cannot push here; sign in as `karim-doan` first)
+- [x] Node, pnpm, git, gh installed; gh logged in
 - [x] Vercel CLI installed
 - [x] `vercel login`
 - [ ] Complete Academy: **Builders Guide to the AI SDK** (streaming chat, tool calling, AI Elements, generative UI)
@@ -70,7 +70,7 @@ Legend: `[x]` done · `[ ]` todo · **(R)** explicit requirement from the brief.
 - [x] `vercel env pull .env.local` (adds `VERCEL_OIDC_TOKEN`; it expires every 12h, so re-pull, or use `AI_GATEWAY_API_KEY`)
 - [x] Vercel GitHub app: the repo was added to the app's repository access, and `vercel git connect` succeeded. Pushes to `main` now deploy.
 - [x] `.env.example` documents every variable read by the code (names and descriptions only). Re-check it whenever a new variable is added, e.g. a sandbox name or model id.
-- [ ] Commit and push the shopping agent and Phase 2 work (committed locally on `store-agents`, awaiting go-ahead to push)
+- [x] Commit and push the shopping agent and Phase 2 work
 - [x] **Unblock AI Gateway (user):** add a credit card at https://vercel.com/kim-doans-projects/~/ai-gateway?modal=add-credit-card — done; the free tier excludes Claude models.
 - [x] **Verify Vercel Sandbox:** created a sandbox, ran `echo ok` (exit 0), and stopped it
 - [x] Install the extra AI Elements (tool, terminal/code output) needed for tool results and sandbox output — not needed; custom components in `components/shopping/` and `components/admin/`
