@@ -4,7 +4,6 @@ import { useChat } from "@ai-sdk/react";
 import { WorkflowChatTransport } from "@ai-sdk/workflow/client";
 import { nanoid } from "nanoid";
 import { useEffect, useMemo, useState } from "react";
-import { MessageSquarePlus } from "lucide-react";
 import {
   Conversation,
   ConversationContent,
@@ -12,19 +11,10 @@ import {
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
 import { Message, MessageContent } from "@/components/ai-elements/message";
-import {
-  PromptInput,
-  PromptInputBody,
-  PromptInputFooter,
-  type PromptInputMessage,
-  PromptInputSubmit,
-  PromptInputTextarea,
-  PromptInputTools,
-} from "@/components/ai-elements/prompt-input";
-import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
 import { ShoppingMessageParts } from "@/components/shopping/message-parts";
-import { ToolError, ToolLoading } from "@/components/chat/tool-states";
-import { Button } from "@/components/ui/button";
+import { ChatComposer } from "@/components/chat/chat-composer";
+import { ReplyError } from "@/components/chat/reply-error";
+import { ToolLoading } from "@/components/chat/tool-states";
 import { isReplyMissing } from "@/lib/chat-message";
 import type { ShoppingMessage } from "@/lib/shopping-message";
 
@@ -103,7 +93,6 @@ function ChatSession({
   session: StoredSession;
   onReset: () => void;
 }) {
-  const [input, setInput] = useState("");
 
   const transport = useMemo(
     () =>
@@ -146,15 +135,6 @@ function ChatSession({
     );
   }, [messages, isBusy, session.chatId]);
 
-  const send = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || isBusy) return;
-    void sendMessage({ text: trimmed });
-    setInput("");
-  };
-
-  const handleSubmit = (message: PromptInputMessage) => send(message.text ?? "");
-
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Conversation className="flex-1">
@@ -178,62 +158,25 @@ function ChatSession({
           )}
           {status === "submitted" && <ToolLoading label="Thinking…" />}
           {(error || replyMissing) && (
-            <div className="space-y-2">
-              <ToolError message="The assistant couldn't complete that request." />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void regenerate()}
-              >
-                Try again
-              </Button>
-            </div>
+            <ReplyError
+              message="The assistant couldn't complete that request."
+              onRetry={() => void regenerate()}
+            />
           )}
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
 
-      <div className="flex flex-col gap-2 border-t p-3">
-        {messages.length === 0 && (
-          <Suggestions>
-            {SUGGESTIONS.map((suggestion) => (
-              <Suggestion key={suggestion} suggestion={suggestion} onClick={send} />
-            ))}
-          </Suggestions>
-        )}
-        <PromptInput onSubmit={handleSubmit}>
-          <PromptInputBody>
-            <PromptInputTextarea
-              value={input}
-              onChange={(event) => setInput(event.currentTarget.value)}
-              placeholder="Ask the agent"
-              aria-label="Message the shopping assistant"
-            />
-          </PromptInputBody>
-          <PromptInputFooter>
-            <PromptInputTools>
-              {messages.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={onReset}
-                  aria-label="Start a new chat"
-                >
-                  <MessageSquarePlus aria-hidden="true" />
-                  New chat
-                </Button>
-              )}
-            </PromptInputTools>
-            <PromptInputSubmit
-              status={status}
-              onStop={stop}
-              disabled={!isBusy && !input.trim()}
-            />
-          </PromptInputFooter>
-        </PromptInput>
-      </div>
+      <ChatComposer
+        label="Message the shopping assistant"
+        placeholder="Ask the agent"
+        suggestions={SUGGESTIONS}
+        hasMessages={messages.length > 0}
+        status={status}
+        onSend={(text) => void sendMessage({ text })}
+        onStop={stop}
+        onReset={onReset}
+      />
     </div>
   );
 }

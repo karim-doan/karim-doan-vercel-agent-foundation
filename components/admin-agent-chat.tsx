@@ -2,7 +2,6 @@
 
 import { useChat } from "@ai-sdk/react";
 import { WorkflowChatTransport } from "@ai-sdk/workflow/client";
-import { MessageSquarePlus } from "lucide-react";
 import { useState } from "react";
 import { AdminMessageParts } from "@/components/admin/message-parts";
 import {
@@ -12,18 +11,9 @@ import {
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
 import { Message, MessageContent } from "@/components/ai-elements/message";
-import {
-  PromptInput,
-  PromptInputBody,
-  PromptInputFooter,
-  type PromptInputMessage,
-  PromptInputSubmit,
-  PromptInputTextarea,
-  PromptInputTools,
-} from "@/components/ai-elements/prompt-input";
-import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
-import { ToolError, ToolLoading } from "@/components/chat/tool-states";
-import { Button } from "@/components/ui/button";
+import { ChatComposer } from "@/components/chat/chat-composer";
+import { ReplyError } from "@/components/chat/reply-error";
+import { ToolLoading } from "@/components/chat/tool-states";
 import type { AdminMessage } from "@/lib/admin-message";
 import { isReplyMissing } from "@/lib/chat-message";
 
@@ -46,7 +36,6 @@ export function AdminAgentChat() {
 }
 
 function ChatSession({ onReset }: { onReset: () => void }) {
-  const [input, setInput] = useState("");
   const [transport] = useState(
     () => new WorkflowChatTransport<AdminMessage>({ api: "/api/admin/chat" }),
   );
@@ -57,15 +46,6 @@ function ChatSession({ onReset }: { onReset: () => void }) {
   const isBusy = status === "submitted" || status === "streaming";
   const replyMissing =
     status === "ready" && isReplyMissing(messages, { requireAnswer: true });
-
-  const send = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || isBusy) return;
-    void sendMessage({ text: trimmed });
-    setInput("");
-  };
-
-  const handleSubmit = (message: PromptInputMessage) => send(message.text ?? "");
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -90,56 +70,25 @@ function ChatSession({ onReset }: { onReset: () => void }) {
           )}
           {status === "submitted" && <ToolLoading label="Thinking…" />}
           {(error || replyMissing) && (
-            <div className="space-y-2">
-              <ToolError message="The assistant couldn't complete that request. If you have been signed out, reload the page and sign in again." />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void regenerate()}
-              >
-                Try again
-              </Button>
-            </div>
+            <ReplyError
+              message="The assistant couldn't complete that request. If you have been signed out, reload the page and sign in again."
+              onRetry={() => void regenerate()}
+            />
           )}
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
 
-      <div className="flex flex-col gap-3 border-t p-3">
-        {messages.length === 0 && (
-          <Suggestions>
-            {SUGGESTIONS.map((suggestion) => (
-              <Suggestion key={suggestion} suggestion={suggestion} onClick={send} />
-            ))}
-          </Suggestions>
-        )}
-        <PromptInput onSubmit={handleSubmit}>
-          <PromptInputBody>
-            <PromptInputTextarea
-              value={input}
-              onChange={(event) => setInput(event.currentTarget.value)}
-              placeholder="Ask the admin agent…"
-              aria-label="Message the admin assistant"
-            />
-          </PromptInputBody>
-          <PromptInputFooter>
-            <PromptInputTools>
-              {messages.length > 0 && (
-                <Button type="button" variant="ghost" size="sm" onClick={onReset}>
-                  <MessageSquarePlus aria-hidden="true" />
-                  New chat
-                </Button>
-              )}
-            </PromptInputTools>
-            <PromptInputSubmit
-              status={status}
-              onStop={stop}
-              disabled={!isBusy && !input.trim()}
-            />
-          </PromptInputFooter>
-        </PromptInput>
-      </div>
+      <ChatComposer
+        label="Message the admin assistant"
+        placeholder="Ask the admin agent…"
+        suggestions={SUGGESTIONS}
+        hasMessages={messages.length > 0}
+        status={status}
+        onSend={(text) => void sendMessage({ text })}
+        onStop={stop}
+        onReset={onReset}
+      />
     </div>
   );
 }
